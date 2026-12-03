@@ -13,9 +13,10 @@ UCombatComponent::UCombatComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 	SetIsReplicatedByDefault(true);
-	
+
 	TraceLength = 200000.0f;
-	
+	bAiming = false;
+	bTriggerPressed = false;
 }
 
 
@@ -47,7 +48,6 @@ void UCombatComponent::Initiate_RunAction()
 		OwnerCharacter->GetCharacterMovement()->MaxWalkSpeed = 2000.0f;
 		Server_SetMaxWalkSpeed(2000.0f);
 	}
-	GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Cyan, TEXT("Initiate_RunAction"), false);
 }
 
 void UCombatComponent::End_RunAction()
@@ -74,11 +74,19 @@ void UCombatComponent::Server_SetMaxWalkSpeed_Implementation(float NewSpeed)
 
 void UCombatComponent::Initiate_FireWeapons_Pressed()
 {
-	LocalFireWeapon();
+	if (!IsValid(CurrentWeapon)) return;
+
+	bTriggerPressed = true;
+
+	if (CurrentWeapon->Ammo > 0)
+	{
+		LocalFireWeapon();
+	}
 }
 
 void UCombatComponent::Initiate_FireWeapons_Released()
 {
+	bTriggerPressed = false;
 }
 
 void UCombatComponent::Initiate_ReloadWeapon()
@@ -157,19 +165,20 @@ void UCombatComponent::LocalFireWeapon()
 	{
 		Mesh1P->GetAnimInstance()->Montage_Play(Montage1P);
 	}
-	
+
 	FHitResult Hit;
-	CurrentWeapon->WeaponTrace(Hit,TraceLength);
-	EPhysicalSurface ImpactSurfaceType = Hit.PhysMaterial.IsValid(false) ? Hit.PhysMaterial->SurfaceType.GetValue()
-	: SurfaceType1;
+	CurrentWeapon->WeaponTrace(Hit, TraceLength);
+	EPhysicalSurface ImpactSurfaceType = Hit.PhysMaterial.IsValid(false)
+		                                     ? Hit.PhysMaterial->SurfaceType.GetValue()
+		                                     : SurfaceType1;
 	CurrentWeapon->Local_Fire(Hit.ImpactPoint, Hit.ImpactNormal, ImpactSurfaceType, true);
-	
-	
-	
+
+	GetWorld()->GetTimerManager().SetTimer(FireTimer, this, &ThisClass::FireTimerFinished, CurrentWeapon->FireTime);
+
 	Server_FireWeapon(Hit);
 }
 
-void UCombatComponent::Multicast_FireWeapon_Implementation(const FHitResult& Hit)
+void UCombatComponent::Multicast_FireWeapon_Implementation(const FHitResult& Hit,int32 AuthAmmo )
 {
 	APawn* OwningPawn = Cast<APawn>(GetOwner());
 	if (!IsValid(OwningPawn) || !IsValid(CurrentWeapon))
@@ -179,7 +188,7 @@ void UCombatComponent::Multicast_FireWeapon_Implementation(const FHitResult& Hit
 
 	if (OwningPawn->IsLocallyControlled())
 	{
-		return;
+		CurrentWeapon->Rep_Fire(AuthAmmo);
 	}
 
 	if (GetNetMode() == NM_DedicatedServer)
@@ -200,8 +209,8 @@ void UCombatComponent::Multicast_FireWeapon_Implementation(const FHitResult& Hit
 	}
 
 	const EPhysicalSurface ImpactSurfaceType = Hit.PhysMaterial.IsValid(false)
-		? Hit.PhysMaterial->SurfaceType.GetValue()
-		: SurfaceType1;
+		                                           ? Hit.PhysMaterial->SurfaceType.GetValue()
+		                                           : SurfaceType1;
 	CurrentWeapon->Local_Fire(Hit.ImpactPoint, Hit.ImpactNormal, ImpactSurfaceType, false);
 }
 
@@ -222,7 +231,15 @@ AWeapon* UCombatComponent::SpawnWeapon(TSubclassOf<AWeapon> WeaponClass) const
 
 void UCombatComponent::Server_FireWeapon_Implementation(const FHitResult& Hit)
 {
-	Multicast_FireWeapon(Hit);
+	if (!IsValid(CurrentWeapon)) return;
+	if (GetNetMode() != NM_ListenServer || !Cast<APawn>(GetOwner())->IsLocallyControlled())
+	{
+		
+		CurrentWeapon->Auth_Fire();
+		
+	}
+	
+	Multicast_FireWeapon(Hit, CurrentWeapon->Ammo);
 }
 
 
@@ -276,6 +293,16 @@ void UCombatComponent::DestroyInventory() // remove the weapons.
 	Inventory.Empty();
 }
 
+void UCombatComponent::FireTimerFinished()
+{
+	if (!IsValid(CurrentWeapon)) return;
+
+	if (bTriggerPressed && CurrentWeapon->FireType == EFireType::Auto && CurrentWeapon->Ammo > 0)
+	{
+		LocalFireWeapon();
+	}
+}
+
 void UCombatComponent::OnRep_CurrentWeapon(AWeapon* LastWeapon)
 {
 	if (!IsValid(CurrentWeapon))
@@ -284,4 +311,5 @@ void UCombatComponent::OnRep_CurrentWeapon(AWeapon* LastWeapon)
 	}
 
 	CurrentWeapon->AttachToOwningPawn();
+	IPlayerInterface::Execute_WeaponReplicated(GetOwner());
 }

@@ -13,18 +13,18 @@ AShooterPlayerController::AShooterPlayerController()
 {
 	bReplicates = true;
 
-	static ConstructorHelpers::FObjectFinder<UInputAction> RunActionAsset(
-		TEXT("/Game/FPS/Input/InputAction/IA_Run.IA_Run"));
-	if (RunActionAsset.Succeeded())
-	{
-		RunAction = RunActionAsset.Object;
-	}
-
 	static ConstructorHelpers::FObjectFinder<UInputMappingContext> ShooterMappingContextAsset(
 		TEXT("/Game/FPS/Input/IMC_Shooter.IMC_Shooter"));
 	if (ShooterMappingContextAsset.Succeeded())
 	{
 		ShooterIMC = ShooterMappingContextAsset.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<UInputAction> RunActionAsset(
+		TEXT("/Game/FPS/Input/InputAction/IA_Run.IA_Run"));
+	if (RunActionAsset.Succeeded())
+	{
+		RunAction = RunActionAsset.Object;
 	}
 }
 
@@ -41,26 +41,13 @@ void AShooterPlayerController::BeginPlay() // when begin play
 		GetLocalPlayer());
 	if (IsValid(Subsystem))
 	{
-		if (IsValid(ShooterIMC) && IsValid(RunAction))
-		{
-			const bool bRunActionMappedToLeftShift = ShooterIMC->GetMappings().ContainsByPredicate(
-				[this](const FEnhancedActionKeyMapping& Mapping)
-				{
-					return Mapping.Action == RunAction && Mapping.Key == EKeys::LeftShift;
-				});
-			if (!bRunActionMappedToLeftShift)
-			{
-				ShooterIMC->MapKey(RunAction, EKeys::LeftShift);
-			}
-		}
-		else
-		{
-			UE_LOG(LogTemp, Error, TEXT("Run input is unavailable: ShooterIMC or RunAction did not load."));
-		}
-
 		if (IsValid(ShooterIMC))
 		{
 			Subsystem->AddMappingContext(ShooterIMC, 0);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Error, TEXT("Shooter input mapping context failed to load."));
 		}
 	}
 }
@@ -75,39 +62,44 @@ void AShooterPlayerController::SetupInputComponent() // input action component
 	ShooterInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ThisClass::Input_Jump);
 	ShooterInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopJumping);
 	ShooterInputComponent->BindAction(CrouchAction, ETriggerEvent::Started, this, &ThisClass::Input_Crouch);
-	ShooterInputComponent->BindAction(RunAction, ETriggerEvent::Started, this, &ThisClass::Input_Run);
-	ShooterInputComponent->BindAction(RunAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopRunning);
+	if (IsValid(RunAction))
+	{
+		ShooterInputComponent->BindAction(RunAction, ETriggerEvent::Started, this, &ThisClass::Input_Run);
+		ShooterInputComponent->BindAction(RunAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopRunning);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("IA_Run failed to load; sprint input is not bound."));
+	}
 }
 
 void AShooterPlayerController::Input_Run()
 {
-	ACharacter* ControlledCharacter = GetCharacter();
-	if (!IsValid(ControlledCharacter))
+	if (ACharacter* ControlledCharacter = GetCharacter())
 	{
-		return;
-	}
-
-	if (UCombatComponent* CombatComponent = ControlledCharacter->FindComponentByClass<UCombatComponent>())
-	{
-		CombatComponent->Initiate_RunAction();
+		if (UCombatComponent* CombatComponent = ControlledCharacter->FindComponentByClass<UCombatComponent>())
+		{
+			CombatComponent->Initiate_RunAction();
+		}
+		else
+		{
+			ControlledCharacter->GetCharacterMovement()->MaxWalkSpeed = 2000.0f;
+		}
 	}
 }
 
 void AShooterPlayerController::Input_StopRunning()
 {
-	ACharacter* ControlledCharacter = GetCharacter();
-	if (!IsValid(ControlledCharacter))
+	if (ACharacter* ControlledCharacter = GetCharacter())
 	{
-		return;
-	}
-
-	if (UCombatComponent* CombatComponent = ControlledCharacter->FindComponentByClass<UCombatComponent>())
-	{
-		CombatComponent->End_RunAction();
-	}
-	else
-	{
-		ControlledCharacter->GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed;
+		if (UCombatComponent* CombatComponent = ControlledCharacter->FindComponentByClass<UCombatComponent>())
+		{
+			CombatComponent->End_RunAction();
+		}
+		else
+		{
+			ControlledCharacter->GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed;
+		}
 	}
 }
 

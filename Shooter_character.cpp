@@ -16,6 +16,7 @@ AShooter_character::AShooter_character()
 	PrimaryActorTick.bCanEverTick = true;
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
 	GetCharacterMovement()->MaxWalkSpeed = 900.0f;
+	JumpMaxCount = 2;
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(FName("SpringArm"));
 	SpringArm->SetupAttachment(GetRootComponent());
@@ -49,6 +50,8 @@ AShooter_character::AShooter_character()
 	
 	DefaultFieldOfView = 90.0f; // default field of view when aiming
 	TurningStatus = ETurningInPlace::NotTurning;
+	
+	bWeaponFirstReplicated = false;
 }
 
 // Called when the game starts or when spawned
@@ -58,6 +61,7 @@ void AShooter_character::BeginPlay()
 	GetCharacterMovement()->MaxWalkSpeed = 900.0f;
 	
 	FirstPersonCamera->SetFieldOfView(DefaultFieldOfView);
+	CameraBaseRelativeLocation = FirstPersonCamera->GetRelativeLocation();
 	StartingAimRotation = FRotator(0.f, GetBaseAimRotation().Yaw, 0.f);
 	
 	
@@ -72,6 +76,15 @@ void AShooter_character::BeginDestroy()
 	if (IsValid(Combat))
 	{
 		Combat->DestroyInventory();
+	}
+}
+
+void AShooter_character::WeaponReplicated_Implementation()
+{
+	if (!bWeaponFirstReplicated)
+	{
+		bWeaponFirstReplicated = true;
+		OnWeaponFirstReplicated.Broadcast(Combat->CurrentWeapon);
 	}
 }
 
@@ -123,7 +136,26 @@ void AShooter_character::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	CalculateFABRIKSocketTransform();
 	CalcuteTurnInPlaceParameters(DeltaTime);
+	UpdateMovementCameraSway(DeltaTime);
 	
+}
+
+void AShooter_character::UpdateMovementCameraSway(float DeltaTime)
+{
+	if (!IsLocallyControlled() || !IsValid(FirstPersonCamera))
+	{
+		return;
+	}
+
+	const FVector HorizontalVelocity(GetVelocity().X, GetVelocity().Y, 0.f);
+	const bool bIsMoving = HorizontalVelocity.SizeSquared() > FMath::Square(5.f);
+	CameraSwayWeight = FMath::FInterpTo(CameraSwayWeight, bIsMoving ? 1.f : 0.f, DeltaTime, 6.f);
+	CameraSwayTime += DeltaTime;
+
+	constexpr float SwayAmplitude = 0.5f;
+	constexpr float SwayFrequency = 2.f;
+	const float LateralOffset = FMath::Sin(CameraSwayTime * SwayFrequency * 2.f * PI) * SwayAmplitude * CameraSwayWeight;
+	FirstPersonCamera->SetRelativeLocation(CameraBaseRelativeLocation + FVector(0.f, LateralOffset, 0.f));
 }
 
 void AShooter_character::CalculateFABRIKSocketTransform()
