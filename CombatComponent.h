@@ -71,6 +71,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "FPS_Weapon")
 	float TraceLength;
 private:
+	
+	bool bTriggerPressed;
+	FTimerHandle FireTimer;
+	void FireTimerFinished();
+	
+	
 	UFUNCTION()
 	void OnRep_CurrentWeapon(AWeapon* LastWeapon);
 
@@ -90,6 +96,6 @@ private:
 	void Local_Aim(bool bPressed);
 	void LocalFireWeapon();
 	UFUNCTION(NetMulticast, Reliable)
-	void Multicast_FireWeapon(const FHitResult& Hit);
+	void Multicast_FireWeapon(const FHitResult& Hit, int32 AuthAmmo);
 	
 };

@@ -14,8 +14,9 @@ class UCombatComponent;
 class UCameraComponent;
 class USpringArmComponent;
 class USkeletalMeshComponent;
+class AWeapon;
 
-
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWeaponFirstReplicated, AWeapon*, Weapon);
 
 UCLASS()
 class FPS_API AShooter_character : public ACharacter , public IPlayerInterface
@@ -33,6 +34,7 @@ public:
     	virtual USkeletalMeshComponent* GetMesh3P_Implementation() const override;
 		virtual void BeginPlay() override;
     	virtual void BeginDestroy() override;
+		virtual void WeaponReplicated_Implementation() override;
 		
 		// fixing aim rotation up and down.
 		UFUNCTION(BlueprintCallable)
@@ -44,6 +46,16 @@ public:
 	
 		UFUNCTION(BlueprintPure, Category = "FPS_Combat")
 		bool HasCurrentWeapons() const;
+	
+	
+		UPROPERTY(BlueprintAssignable)
+		FWeaponFirstReplicated OnWeaponFirstReplicated;
+
+		UFUNCTION(BlueprintPure)
+		bool HasWeaponFirstReplicated() const { return bWeaponFirstReplicated; }
+	
+	
+	
 	
 
 protected:	
@@ -82,14 +94,20 @@ private:
 	void Input_Aim_Released();
 	
 	void CalculateFABRIKSocketTransform();
+	void UpdateMovementCameraSway(float DeltaTime);
 	
 	void CalcuteTurnInPlaceParameters(float DeltaTime);
 	
 	void TurnInPlace(float DeltaTime);
 	
+	bool bWeaponFirstReplicated;
+	
 	
 	FRotator StartingAimRotation;
 	float InterpAO_Yaw;
+	FVector CameraBaseRelativeLocation;
+	float CameraSwayTime = 0.f;
+	float CameraSwayWeight = 0.f;
 	
 	
 	
