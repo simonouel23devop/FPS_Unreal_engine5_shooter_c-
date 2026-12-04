@@ -88,6 +88,11 @@ void AShooter_character::WeaponReplicated_Implementation()
 	}
 }
 
+AWeapon* AShooter_character::GetCurrentWeapon_Implementation()
+{
+	return Combat->CurrentWeapon;
+}
+
 // Gameplay tag for weapons grip point
 FName AShooter_character::GetWeaponAttachPoint_Implementation(const FGameplayTag& WeaponType) const
 {

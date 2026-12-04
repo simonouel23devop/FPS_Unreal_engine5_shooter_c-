@@ -148,6 +148,17 @@ void UCombatComponent::OnRep_BAiming()
 	Local_Aim(bAiming);
 }
 
+void UCombatComponent::InitializeWeaponWidgets() const
+{
+	if (!IsValid(CurrentWeapon))
+	{
+		OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance());
+               	OnAmmoCounterChanged.Broadcast(CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(),CurrentWeapon->Ammo,CurrentWeapon->MagCapacity);
+	}
+
+	
+}
+
 void UCombatComponent::Local_Aim(bool bPressed)
 {
 	bAiming = bPressed;
@@ -271,6 +282,7 @@ void UCombatComponent::SpawnInventory() // spawn weapons
 		if (AWeapon* Weapon = SpawnWeapon(WeaponClass))
 		{
 			Inventory.AddUnique(Weapon);
+			InitializeWeaponWidgets();
 		}
 	}
 
@@ -312,4 +324,5 @@ void UCombatComponent::OnRep_CurrentWeapon(AWeapon* LastWeapon)
 
 	CurrentWeapon->AttachToOwningPawn();
 	IPlayerInterface::Execute_WeaponReplicated(GetOwner());
+	InitializeWeaponWidgets();
 }

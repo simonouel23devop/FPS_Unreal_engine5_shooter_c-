@@ -5,6 +5,7 @@
 
 #include "../FPS.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "PlayerInterface.h"
 
 AWeapon::AWeapon()
@@ -57,6 +58,24 @@ USkeletalMeshComponent* AWeapon::GetMesh3P() const // for mesh3p
 	return Mesh3P;
 }
 
+UMaterialInstanceDynamic* AWeapon::GetReticleDynamicMaterialInstance()
+{
+	if (!IsValid(DynMatInst_Reticle))
+	{
+		DynMatInst_Reticle = UMaterialInstanceDynamic::Create(ReticleMaterial, this);
+	}
+	return DynMatInst_Reticle;
+}
+
+UMaterialInstanceDynamic* AWeapon::GetAmmoCounterDynamicMaterialInstance()
+{
+	if (!IsValid(DynMatInst_AmmoCounter))
+	{
+		DynMatInst_AmmoCounter = UMaterialInstanceDynamic::Create(AmmoCounterMaterial, this);
+	}
+	return DynMatInst_AmmoCounter;
+}
+
 
 void AWeapon::Local_Fire(const FVector& ImpactPoint, const FVector& ImpactNormal,
                          const TEnumAsByte<EPhysicalSurface> ImpactSurfaceType, const bool bIsFirstPerson)
@@ -89,6 +108,9 @@ void AWeapon::Rep_Fire(const int32 AuthAmmo)
 void AWeapon::BeginPlay()
 {
 	Super::BeginPlay();
+
+	GetReticleDynamicMaterialInstance();
+	GetAmmoCounterDynamicMaterialInstance();
 }
 
 void AWeapon::AttachToOwningPawn() const // attach grip point weapons to player
