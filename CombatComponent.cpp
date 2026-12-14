@@ -150,11 +150,11 @@ void UCombatComponent::OnRep_BAiming()
 
 void UCombatComponent::InitializeWeaponWidgets() const
 {
-	if (!IsValid(CurrentWeapon))
-	{
-		OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance());
-               	OnAmmoCounterChanged.Broadcast(CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(),CurrentWeapon->Ammo,CurrentWeapon->MagCapacity);
-	}
+	if (!IsValid(CurrentWeapon)) return;
+
+	OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance());
+	OnAmmoCounterChanged.Broadcast(CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(), CurrentWeapon->Ammo,
+	                              CurrentWeapon->MagCapacity);
 
 	
 }
@@ -183,6 +183,8 @@ void UCombatComponent::LocalFireWeapon()
 		                                     ? Hit.PhysMaterial->SurfaceType.GetValue()
 		                                     : SurfaceType1;
 	CurrentWeapon->Local_Fire(Hit.ImpactPoint, Hit.ImpactNormal, ImpactSurfaceType, true);
+
+	OnRoundFired.Broadcast(CurrentWeapon->Ammo, CurrentWeapon->MagCapacity);
 
 	GetWorld()->GetTimerManager().SetTimer(FireTimer, this, &ThisClass::FireTimerFinished, CurrentWeapon->FireTime);
 
@@ -266,6 +268,7 @@ void UCombatComponent::Equip(AWeapon* Weapon)
 	if (CurrentWeapon)
 	{
 		CurrentWeapon->AttachToOwningPawn();
+		InitializeWeaponWidgets();
 	}
 }
 
@@ -282,13 +285,13 @@ void UCombatComponent::SpawnInventory() // spawn weapons
 		if (AWeapon* Weapon = SpawnWeapon(WeaponClass))
 		{
 			Inventory.AddUnique(Weapon);
-			InitializeWeaponWidgets();
 		}
 	}
 
 	if (Inventory.Num() > 0 && IsValid(Inventory[0]))
 	{
 		Equip(Inventory[0]); // equip weapons back to array 0.
+		InitializeWeaponWidgets();
 	}
 }
 

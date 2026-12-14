@@ -5,10 +5,12 @@
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
 #include "GameFramework/Actor.h"
+#include "Materials/MaterialInterface.h"
 #include "Weapon.generated.h"
 
 
 enum EPhysicalSurface : int;
+class UMaterialInstanceDynamic;
 
 UENUM(BlueprintType)
 enum class EFireType : uint8
@@ -27,6 +29,10 @@ public:
 	virtual void OnRep_Instigator() override;
 	USkeletalMeshComponent* GetMesh1P() const;
 	USkeletalMeshComponent* GetMesh3P() const;
+	UMaterialInstanceDynamic* GetReticleDynamicMaterialInstance();
+	UMaterialInstanceDynamic* GetAmmoCounterDynamicMaterialInstance();
+	
+	
 	void AttachToOwningPawn() const;
 	void WeaponTrace(FHitResult& OutHit, float TraceLength) const;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS_WeaponType");
@@ -59,6 +65,12 @@ public:
 	void Auth_Fire();
 	void Rep_Fire(const int32 AuthAmmo);
 
+	UPROPERTY(EditDefaultsOnly, Category = "FPS_Weapon")
+	TObjectPtr<UMaterialInterface> ReticleMaterial;
+
+	UPROPERTY(EditDefaultsOnly, Category = "FPS_Weapon")
+	TObjectPtr<UMaterialInterface> AmmoCounterMaterial;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -74,8 +86,18 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category= "FPS_Weapon")
 	TObjectPtr<USkeletalMeshComponent> Mesh3P;
 
+	
+
 private:
 	void SetMeshVisibilities(const APawn* OwningPawn) const;
 
 	int32 Sequence;
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> DynMatInst_Reticle;
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> DynMatInst_AmmoCounter;
+	
 };
+
+
+

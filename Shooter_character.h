@@ -35,6 +35,8 @@ public:
 		virtual void BeginPlay() override;
     	virtual void BeginDestroy() override;
 		virtual void WeaponReplicated_Implementation() override;
+		virtual AWeapon* GetCurrentWeapon_Implementation() override;
+		virtual void OnRep_PlayerState() override; 
 		
 		// fixing aim rotation up and down.
 		UFUNCTION(BlueprintCallable)

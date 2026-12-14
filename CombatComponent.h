@@ -11,6 +11,15 @@
 
 class AWeapon;
 class UWeaponData;
+class UMaterialInstanceDynamic;
+
+
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReticleChanged, UMaterialInstanceDynamic*, ReticleByMatInst);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAmmoCounterChanged, UMaterialInstanceDynamic*, AmmoCounterDynMatInst, int32, RoundsCurrent, int32 , RoundsMax);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FRoundFired, int32, RoundsCurrent, int32, RoundsMax);
+
+
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class FPS_API UCombatComponent : public UActorComponent
@@ -23,7 +32,15 @@ public:
 	                           FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
+	
+	UFUNCTION(BlueprintPure, Category="FPS_Combat")
+	static UCombatComponent* FindCombatComponent(const AActor* Actor)
+	{
+		return IsValid(Actor) ? Actor->FindComponentByClass<UCombatComponent>() : nullptr;
+	}
 
+
+	
 	// Cycle to the weapons when switch in the inventory.
 
 	void Initiate_CycleWeapon(); // switch weapons
@@ -34,6 +51,17 @@ public:
 	void Initiate_ReloadWeapon(); // reloading the weapons
 	void Initiate_Aim_Pressed(); // aiming press
 	void Initiate_Aim_Released(); // aiming release
+
+	UPROPERTY(BlueprintAssignable)
+	FReticleChanged OnReticleChanged;
+
+	UPROPERTY(BlueprintAssignable)
+	FAmmoCounterChanged OnAmmoCounterChanged;
+
+	UPROPERTY(BlueprintAssignable)
+	FRoundFired OnRoundFired;
+	
+	
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category= "FPS_Weapon")
 	TObjectPtr<UWeaponData> WeaponData;
@@ -65,6 +93,8 @@ public:
 
 	UPROPERTY(Transient, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentWeapon)
 	TObjectPtr<AWeapon> CurrentWeapon;
+	
+	void InitializeWeaponWidgets() const;
 
 protected:
 

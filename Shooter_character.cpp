@@ -93,6 +93,15 @@ AWeapon* AShooter_character::GetCurrentWeapon_Implementation()
 	return Combat->CurrentWeapon;
 }
 
+void AShooter_character::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+	if (IsValid(Combat))
+	{
+		Combat->InitializeWeaponWidgets();
+	}
+}
+
 // Gameplay tag for weapons grip point
 FName AShooter_character::GetWeaponAttachPoint_Implementation(const FGameplayTag& WeaponType) const
 {
