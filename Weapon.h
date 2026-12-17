@@ -6,6 +6,7 @@
 #include "GameplayTagContainer.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInterface.h"
+#include "ShooterTypes.h"
 #include "Weapon.generated.h"
 
 
@@ -46,6 +47,13 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS_FireType");
 	EFireType FireType;
+
+	UPROPERTY(EditDefaultsOnly, Category = "FPSReticle")
+	FReticleParams ReticleParams;
+	
+	
+	
+	
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS_FireType");
 	float FireTime;

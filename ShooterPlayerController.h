@@ -38,11 +38,7 @@ private:
 	UPROPERTY(EditAnywhere, Category= "FPS_Input");
 	TObjectPtr<UInputAction> JumpAction;
 
-	UPROPERTY(EditAnywhere, Category= "FPS_Input");
-	TObjectPtr<UInputAction> RunAction;
-
-	UPROPERTY(EditAnywhere, Category= "FPS_Input");
-	float NormalWalkSpeed = 900.0f;
+	bool bRunInputActive = false;
 
 	void Input_Crouch();
 	void Input_Jump();
@@ -51,4 +47,7 @@ private:
 	void Input_StopRunning();
 	void Input_Move(const FInputActionValue& InputActionValue);
 	void Input_Look(const FInputActionValue& InputActionValue);
+
+	UFUNCTION(Server, Reliable)
+	void Server_SetRunning(bool bRunning);
 };

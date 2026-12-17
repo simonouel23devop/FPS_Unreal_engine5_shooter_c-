@@ -26,8 +26,10 @@ class FPS_API AShooter_character : public ACharacter , public IPlayerInterface
 public:
 	AShooter_character();
 	virtual void Tick(float DeltaTime) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void PossessedBy(AController* NewController) override;
+	void SetRunning(bool bRunning);
 	// player interface
     	virtual FName GetWeaponAttachPoint_Implementation(const FGameplayTag& WeaponType) const override;
     	virtual USkeletalMeshComponent* GetMesh1P_Implementation() const override;
@@ -102,6 +104,14 @@ private:
 	
 	void TurnInPlace(float DeltaTime);
 	
+	UFUNCTION()
+	void OnRep_IsRunning();
+
+	void ApplyRunningSpeed();
+
+	UPROPERTY(ReplicatedUsing = OnRep_IsRunning)
+	bool bIsRunning = false;
+
 	bool bWeaponFirstReplicated;
 	
 	

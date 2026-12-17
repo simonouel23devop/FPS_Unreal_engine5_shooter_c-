@@ -15,7 +15,7 @@ class UMaterialInstanceDynamic;
 
 
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReticleChanged, UMaterialInstanceDynamic*, ReticleByMatInst);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FReticleChanged, UMaterialInstanceDynamic*, ReticleByMatInst, const FReticleParams&, ReticleParams);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAmmoCounterChanged, UMaterialInstanceDynamic*, AmmoCounterDynMatInst, int32, RoundsCurrent, int32 , RoundsMax);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FRoundFired, int32, RoundsCurrent, int32, RoundsMax);
 
@@ -44,8 +44,6 @@ public:
 	// Cycle to the weapons when switch in the inventory.
 
 	void Initiate_CycleWeapon(); // switch weapons
-	void Initiate_RunAction();
-	void End_RunAction();
 	void Initiate_FireWeapons_Pressed(); // press triggers mouse
 	void Initiate_FireWeapons_Released(); // release triggers mouse
 	void Initiate_ReloadWeapon(); // reloading the weapons
@@ -75,9 +73,6 @@ public:
 
 	UFUNCTION(Server, Reliable)
 	void Server_SetAiming(bool bNewAiming);
-
-	UFUNCTION(Server, Reliable)
-	void Server_SetMaxWalkSpeed(float NewSpeed);
 
 	UFUNCTION(Server, Reliable)
 	void Server_Aim(bool bPressed);
