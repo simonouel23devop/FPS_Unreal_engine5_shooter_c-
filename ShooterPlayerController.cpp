@@ -2,12 +2,12 @@
 
 #include "ShooterPlayerController.h"
 
-#include "CombatComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
+#include "InputCoreTypes.h"
 #include "InputMappingContext.h"
+#include "Shooter_character.h"
 
 AShooterPlayerController::AShooterPlayerController()
 {
@@ -19,23 +19,11 @@ AShooterPlayerController::AShooterPlayerController()
 	{
 		ShooterIMC = ShooterMappingContextAsset.Object;
 	}
-
-	static ConstructorHelpers::FObjectFinder<UInputAction> RunActionAsset(
-		TEXT("/Game/FPS/Input/InputAction/IA_Run.IA_Run"));
-	if (RunActionAsset.Succeeded())
-	{
-		RunAction = RunActionAsset.Object;
-	}
 }
 
 void AShooterPlayerController::BeginPlay() // when begin play
 {
 	Super::BeginPlay();
-
-	if (ACharacter* ControlledCharacter = GetCharacter())
-	{
-		ControlledCharacter->GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed;
-	}
 
 	UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(
 		GetLocalPlayer());
@@ -62,44 +50,49 @@ void AShooterPlayerController::SetupInputComponent() // input action component
 	ShooterInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ThisClass::Input_Jump);
 	ShooterInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopJumping);
 	ShooterInputComponent->BindAction(CrouchAction, ETriggerEvent::Started, this, &ThisClass::Input_Crouch);
-	if (IsValid(RunAction))
-	{
-		ShooterInputComponent->BindAction(RunAction, ETriggerEvent::Started, this, &ThisClass::Input_Run);
-		ShooterInputComponent->BindAction(RunAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopRunning);
-	}
-	else
-	{
-		UE_LOG(LogTemp, Error, TEXT("IA_Run failed to load; sprint input is not bound."));
-	}
+	ShooterInputComponent->BindKey(EKeys::LeftAlt, IE_Pressed, this, &ThisClass::Input_Run);
+	ShooterInputComponent->BindKey(EKeys::LeftAlt, IE_Released, this, &ThisClass::Input_StopRunning);
 }
 
 void AShooterPlayerController::Input_Run()
 {
-	if (ACharacter* ControlledCharacter = GetCharacter())
+	if (bRunInputActive)
 	{
-		if (UCombatComponent* CombatComponent = ControlledCharacter->FindComponentByClass<UCombatComponent>())
-		{
-			CombatComponent->Initiate_RunAction();
-		}
-		else
-		{
-			ControlledCharacter->GetCharacterMovement()->MaxWalkSpeed = 2000.0f;
-		}
+		return;
 	}
+
+	bRunInputActive = true;
+	if (AShooter_character* ControlledCharacter = Cast<AShooter_character>(GetCharacter()))
+	{
+		ControlledCharacter->SetRunning(true);
+	}
+	Server_SetRunning(true);
 }
 
 void AShooterPlayerController::Input_StopRunning()
 {
-	if (ACharacter* ControlledCharacter = GetCharacter())
+	if (!bRunInputActive)
 	{
-		if (UCombatComponent* CombatComponent = ControlledCharacter->FindComponentByClass<UCombatComponent>())
-		{
-			CombatComponent->End_RunAction();
-		}
-		else
-		{
-			ControlledCharacter->GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed;
-		}
+		return;
+	}
+
+	bRunInputActive = false;
+	if (AShooter_character* ControlledCharacter = Cast<AShooter_character>(GetCharacter()))
+	{
+		ControlledCharacter->SetRunning(false);
+	}
+	Server_SetRunning(false);
+}
+
+void AShooterPlayerController::Server_SetRunning_Implementation(bool bRunning)
+{
+	if (AShooter_character* ControlledCharacter = Cast<AShooter_character>(GetPawn()))
+	{
+		ControlledCharacter->SetRunning(bRunning);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Cannot change sprint state: possessed pawn is not AShooter_character."));
 	}
 }
 

@@ -7,6 +7,7 @@
 #include "EnhancedInputComponent.h"
 #include "ShooterTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Net/UnrealNetwork.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/KismetMathLibrary.h"
 
@@ -58,7 +59,7 @@ AShooter_character::AShooter_character()
 void AShooter_character::BeginPlay()
 {
 	Super::BeginPlay();
-	GetCharacterMovement()->MaxWalkSpeed = 900.0f;
+	ApplyRunningSpeed();
 	
 	FirstPersonCamera->SetFieldOfView(DefaultFieldOfView);
 	CameraBaseRelativeLocation = FirstPersonCamera->GetRelativeLocation();
@@ -67,6 +68,37 @@ void AShooter_character::BeginPlay()
 	
 	
 	
+}
+
+void AShooter_character::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AShooter_character, bIsRunning);
+}
+
+void AShooter_character::SetRunning(bool bRunning)
+{
+	if (bIsRunning == bRunning)
+	{
+		return;
+	}
+
+	bIsRunning = bRunning;
+	ApplyRunningSpeed();
+	if (HasAuthority())
+	{
+		ForceNetUpdate();
+	}
+}
+
+void AShooter_character::OnRep_IsRunning()
+{
+	ApplyRunningSpeed();
+}
+
+void AShooter_character::ApplyRunningSpeed()
+{
+	GetCharacterMovement()->MaxWalkSpeed = bIsRunning ? 1000.0f : 900.0f;
 }
 
 void AShooter_character::BeginDestroy()

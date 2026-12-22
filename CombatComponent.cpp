@@ -41,37 +41,6 @@ void UCombatComponent::Initiate_CycleWeapon()
 	GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Cyan, TEXT("Initiate_CycleWeapon"), false);
 }
 
-void UCombatComponent::Initiate_RunAction()
-{
-	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
-	{
-		OwnerCharacter->GetCharacterMovement()->MaxWalkSpeed = 2000.0f;
-		Server_SetMaxWalkSpeed(2000.0f);
-	}
-}
-
-void UCombatComponent::End_RunAction()
-{
-	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
-	{
-		OwnerCharacter->GetCharacterMovement()->MaxWalkSpeed = 900.0f;
-		Server_SetMaxWalkSpeed(900.0f);
-	}
-}
-
-void UCombatComponent::Server_SetMaxWalkSpeed_Implementation(float NewSpeed)
-{
-	if (NewSpeed != 900.0f && NewSpeed != 2000.0f)
-	{
-		return;
-	}
-
-	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
-	{
-		OwnerCharacter->GetCharacterMovement()->MaxWalkSpeed = NewSpeed;
-	}
-}
-
 void UCombatComponent::Initiate_FireWeapons_Pressed()
 {
 	if (!IsValid(CurrentWeapon)) return;
@@ -152,7 +121,7 @@ void UCombatComponent::InitializeWeaponWidgets() const
 {
 	if (!IsValid(CurrentWeapon)) return;
 
-	OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance());
+	OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance(), CurrentWeapon->ReticleParams);
 	OnAmmoCounterChanged.Broadcast(CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(), CurrentWeapon->Ammo,
 	                              CurrentWeapon->MagCapacity);
 
@@ -162,6 +131,7 @@ void UCombatComponent::InitializeWeaponWidgets() const
 void UCombatComponent::Local_Aim(bool bPressed)
 {
 	bAiming = bPressed;
+	OnAimingStatusChanged.Broadcast(bAiming);
 }
 
 void UCombatComponent::LocalFireWeapon()
