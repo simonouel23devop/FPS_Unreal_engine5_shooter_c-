@@ -7,6 +7,7 @@ public class FPS : ModuleRules
 	public FPS(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		PublicDefinitions.Add("ENHANCED_INPUT_ALLOW_LEGACY_BINDING=1");
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", 
 			"CoreUObject",
