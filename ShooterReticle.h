@@ -38,6 +38,7 @@ private:
 	float _BaseShapeCutFactor_Aiming;
 	bool bAiming;
 	bool bTargetingPlayer;
+	float _BaseCornerScaleFactor_TargetingPlayer;
 
 	UFUNCTION()
 	void OnPossessedPawnChanged(APawn* OldPawn, APawn* NewPawn);
@@ -45,7 +46,8 @@ private:
 	void OnWeaponFirstReplicated(AWeapon* Weapon);
 	
 	UFUNCTION()
-	void OnReticleChanged(UMaterialInstanceDynamic* ReticleDynMatInst, const FReticleParams& ReticleParams);
+	void OnReticleChanged(UMaterialInstanceDynamic* ReticleDynMatInst, const FReticleParams& ReticleParams , bool bCurrentlyTargetingPlayer);
+	
 	UFUNCTION()
 	void OnAmmoCounterChanged(UMaterialInstanceDynamic* AmmoCounterDynMatInst, int32 RoundsCurrent, int32 RoundsMax);
 	UFUNCTION()
