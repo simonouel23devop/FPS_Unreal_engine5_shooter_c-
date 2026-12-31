@@ -28,13 +28,23 @@ void UShooterReticle::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	_BaseCornerScaleFactor_RoundFired = 0.f;
-	Image_Reticle->SetRenderOpacity(0.f);
-	Image_AmmoCounter->SetRenderOpacity(0.f);
 	_BaseShapeCutFactor_RoundFired = 0.f;
 	_BaseCornerScaleFactor_Aiming = 0.f;
 	_BaseShapeCutFactor_Aiming = 0.f;
+	_BaseCornerScaleFactor_TargetingPlayer = 0.f;
+	BaseCornerScaleFactor = 0.f;
+	BaseShapeCutFactor = 0.f;
 	bAiming = false;
 	bTargetingPlayer = false;
+
+	if (IsValid(Image_Reticle))
+	{
+		Image_Reticle->SetRenderOpacity(0.f);
+	}
+	if (IsValid(Image_AmmoCounter))
+	{
+		Image_AmmoCounter->SetRenderOpacity(0.f);
+	}
 	
 	APlayerController* OwningPlayer = GetOwningPlayer();
 	if (!IsValid(OwningPlayer))
@@ -56,7 +66,7 @@ void UShooterReticle::NativeOnInitialized()
 		AWeapon* Weapon = IPlayerInterface::Execute_GetCurrentWeapon(ShooterCharacter);
 		if (IsValid(Weapon))
 		{
-			OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance(), Weapon->ReticleParams);
+			OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance(), Weapon->ReticleParams, false);
 			OnAmmoCounterChanged(
 				Weapon->GetAmmoCounterDynamicMaterialInstance(),
 				Weapon->Ammo,
@@ -71,7 +81,7 @@ void UShooterReticle::NativeOnInitialized()
 	{
 		AWeapon* Weapon = IPlayerInterface::Execute_GetCurrentWeapon(ShooterCharacter);
 		if (!IsValid(Weapon)) return;
-		OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance(), Weapon ->ReticleParams);
+		OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance(), Weapon->ReticleParams, false);
 		OnAmmoCounterChanged(
 			Weapon->GetAmmoCounterDynamicMaterialInstance(),
 			Weapon->Ammo,
@@ -99,13 +109,26 @@ void UShooterReticle::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		bAiming ? CurrentReticleParams.ScaleFactor_Aiming : CurrentReticleParams.ScaleFactor_NotAiming,
 		InDeltaTime,
 		CurrentReticleParams.AimingInterpSpeed);
+	_BaseCornerScaleFactor_TargetingPlayer = FMath::FInterpTo(
+		_BaseCornerScaleFactor_TargetingPlayer,
+		bTargetingPlayer
+			? CurrentReticleParams.ScaleFactor_Targeting
+			: CurrentReticleParams.ScaleFactor_NotTargeting,
+		InDeltaTime,
+		CurrentReticleParams.TargetingPlayerInterpSpeed);
 	_BaseShapeCutFactor_Aiming = FMath::FInterpTo(
 		_BaseShapeCutFactor_Aiming,
 		bAiming ? CurrentReticleParams.ShapeCutFactor_Aiming : CurrentReticleParams.ShapeCutFactor_NotAiming,
 		InDeltaTime,
 		CurrentReticleParams.AimingInterpSpeed);
 
-	BaseCornerScaleFactor = _BaseCornerScaleFactor_RoundFired + _BaseCornerScaleFactor_Aiming;
+	
+	
+	
+	
+	BaseCornerScaleFactor = _BaseCornerScaleFactor_RoundFired
+		+ _BaseCornerScaleFactor_Aiming
+		+ _BaseCornerScaleFactor_TargetingPlayer;
 	BaseShapeCutFactor = _BaseShapeCutFactor_RoundFired + _BaseShapeCutFactor_Aiming;
 
 	if (CurrentReticle_DynMatInst.IsValid())
@@ -115,6 +138,8 @@ void UShooterReticle::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
 	
 
+	
+	
 }
 
 void UShooterReticle::OnPossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
@@ -133,8 +158,14 @@ void UShooterReticle::OnPossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
 	UCombatComponent* NewPawnCombat = UCombatComponent::FindCombatComponent(NewPawn);
 	if (IsValid(NewPawnCombat))
 	{
-		Image_Reticle->SetRenderOpacity(1.f);
-		Image_AmmoCounter->SetRenderOpacity(1.f);
+		if (IsValid(Image_Reticle))
+		{
+			Image_Reticle->SetRenderOpacity(1.f);
+		}
+		if (IsValid(Image_AmmoCounter))
+		{
+			Image_AmmoCounter->SetRenderOpacity(1.f);
+		}
 		NewPawnCombat->OnReticleChanged.AddDynamic(this, &ThisClass::OnReticleChanged);
 		NewPawnCombat->OnAmmoCounterChanged.AddDynamic(this, &ThisClass::OnAmmoCounterChanged);
 		NewPawnCombat->OnRoundFired.AddDynamic(this, &ThisClass::OnRoundFired);
@@ -151,14 +182,14 @@ void UShooterReticle::OnWeaponFirstReplicated(AWeapon* Weapon)
 		return;
 	}
 
-	OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance(), Weapon->ReticleParams);
+	OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance(), Weapon->ReticleParams, false);
 	OnAmmoCounterChanged(
 		Weapon->GetAmmoCounterDynamicMaterialInstance(),
 		Weapon->Ammo,
 		Weapon->MagCapacity);
 }
 
-void UShooterReticle::OnReticleChanged(UMaterialInstanceDynamic* ReticleDynMatInst, const FReticleParams& ReticleParams)
+void UShooterReticle::OnReticleChanged(UMaterialInstanceDynamic* ReticleDynMatInst, const FReticleParams& ReticleParams, bool bCurrentlyTargetingPlayer)
 {
 	
 	
@@ -171,13 +202,19 @@ void UShooterReticle::OnReticleChanged(UMaterialInstanceDynamic* ReticleDynMatIn
 	{
 		Image_Reticle->SetBrush(Brush);
 	}
+	
+	OnTargetingPlayerStatusChanged(bCurrentlyTargetingPlayer);
+	
 }
 
 void UShooterReticle::OnAmmoCounterChanged(UMaterialInstanceDynamic* AmmoCounterDynMatInst, int32 RoundsCurrent,int32 RoundsMax)
 {
 	CurrentAmmoCounter_DynMatInst = AmmoCounterDynMatInst;
-	CurrentAmmoCounter_DynMatInst->SetScalarParameterValue(Ammo::Rounds_Current, RoundsCurrent);
-	CurrentAmmoCounter_DynMatInst->SetScalarParameterValue(Ammo::Rounds_Max, RoundsMax);
+	if (CurrentAmmoCounter_DynMatInst.IsValid())
+	{
+		CurrentAmmoCounter_DynMatInst->SetScalarParameterValue(Ammo::Rounds_Current, RoundsCurrent);
+		CurrentAmmoCounter_DynMatInst->SetScalarParameterValue(Ammo::Rounds_Max, RoundsMax);
+	}
 
 	FSlateBrush Brush;
 	Brush.SetResourceObject(AmmoCounterDynMatInst);

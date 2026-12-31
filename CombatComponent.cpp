@@ -18,6 +18,7 @@ UCombatComponent::UCombatComponent()
 
 	TraceLength = 200000.0f;
 	bAiming = false;
+	bhitPlayer = false;
 	bHitPlayerLastFrame = false;
 	bTriggerPressed = false;
 }
@@ -72,6 +73,7 @@ void UCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 		OnTargetingPlayerStatusChanged.Broadcast(bHitPlayer);
 	}
 
+	bhitPlayer = bHitPlayer;
 	bHitPlayerLastFrame = bHitPlayer;
 }
 
@@ -168,7 +170,7 @@ void UCombatComponent::InitializeWeaponWidgets() const
 {
 	if (!IsValid(CurrentWeapon)) return;
 
-	OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance(), CurrentWeapon->ReticleParams);
+	OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance(), CurrentWeapon->ReticleParams, bhitPlayer);
 	OnAmmoCounterChanged.Broadcast(CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(), CurrentWeapon->Ammo,
 	                              CurrentWeapon->MagCapacity);
 

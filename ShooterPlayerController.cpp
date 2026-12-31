@@ -25,6 +25,11 @@ void AShooterPlayerController::BeginPlay() // when begin play
 {
 	Super::BeginPlay();
 
+	if (!IsLocalController())
+	{
+		return;
+	}
+
 	UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(
 		GetLocalPlayer());
 	if (IsValid(Subsystem))
@@ -43,6 +48,11 @@ void AShooterPlayerController::BeginPlay() // when begin play
 void AShooterPlayerController::SetupInputComponent() // input action component
 {
 	Super::SetupInputComponent();
+
+	if (!IsLocalController())
+	{
+		return;
+	}
 
 	UEnhancedInputComponent* ShooterInputComponent = CastChecked<UEnhancedInputComponent>(InputComponent);
 	ShooterInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ThisClass::Input_Move);
